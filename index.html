@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Hola! 스페인어 상황극 AI 파트너</title>
+  <!-- 스페인 국기 파비콘 (윈도우에서도 깨지지 않는 SVG) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 750 500'%3E%3Crect width='750' height='500' fill='%23AA151B'/%3E%3Crect y='125' width='750' height='250' fill='%23F1BF00'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-amber-50/40 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 바 -->
+  <header class="bg-white border-b border-amber-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
+        <!-- 스페인 국기 (SVG) -->
+        <svg viewBox="0 0 750 500" class="w-9 h-6 rounded shadow-sm shrink-0" aria-label="스페인 국기" role="img">
+          <rect width="750" height="500" fill="#AA151B"/>
+          <rect y="125" width="750" height="250" fill="#F1BF00"/>
+        </svg>
+        <div>
+          <h1 class="font-extrabold text-lg text-slate-900 leading-tight">¡Hola! 스페인어 상황극 AI 파트너</h1>
+          <p class="text-xs text-slate-500">스페인어 I 의사소통 시뮬레이션 &amp; 과정중심평가</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="modeBadge"
+          class="text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+          🟢 시뮬레이션 체험 모드
+        </span>
+
+        <button onclick="switchView('home')" id="nav-home"
+          class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white transition">
+          상황 선택
+        </button>
+        <button onclick="switchView('portfolio')" id="nav-portfolio"
+          class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          📒 나의 학습 기록장 (<span id="recordCount">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1">
+
+    <!-- [VIEW 1] 시나리오 선택 홈 -->
+    <section id="view-home" class="space-y-6">
+      <div class="bg-gradient-to-r from-red-600 via-amber-500 to-red-600 rounded-2xl p-6 text-white shadow-md">
+        <div class="max-w-3xl">
+          <span class="inline-block text-xs font-bold uppercase tracking-wider bg-black/20 px-2.5 py-1 rounded-full mb-2">
+            High School Spanish I · Communicative Task
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">스페인 현지에서 직접 부딪히며 배우는 AI 롤플레잉</h2>
+          <p class="text-sm sm:text-base text-amber-50 leading-relaxed">
+            AI 원어민 파트너와 대화하며 3가지 미션을 완수하세요. 대화가 끝나면 <strong>과정중심평가 피드백</strong>이 생성되고, 완성된 대화문으로 <strong>짝과 역할을 바꿔 연습</strong>할 수 있어요.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">1. 학습할 상황극 시나리오 선택</h3>
+        <button onclick="openCustomModal()"
+          class="text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm">
+          + 나만의 시나리오 만들기
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 -mt-3">💡 <strong>역할 바꾸기</strong>: 이번에는 내가 점원·안내원이 되어 AI 손님을 응대해 보세요.</p>
+
+      <div id="scenarioGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- [VIEW 2] AI 상황극 대화방 -->
+    <section id="view-chat" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3">
+          <button onclick="switchView('home')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+            ← 목록으로
+          </button>
+          <div>
+            <h2 id="chatTitle" class="font-bold text-base sm:text-lg text-slate-900">시나리오 제목</h2>
+            <p id="chatRoleDesc" class="text-xs text-slate-500">AI 역할 설명</p>
+          </div>
+        </div>
+        <button onclick="finishConversation()" id="finishBtn"
+          class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">
+          대화 종료 &amp; 과정중심 평가받기 →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 좌측: 미션 + 메뉴판/상황 정보표 + 힌트 -->
+        <div class="space-y-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">🎯 오늘의 의사소통 미션</h3>
+            <p class="text-xs text-slate-500 mb-2.5">대화를 진행하며 달성한 미션을 확인하세요.</p>
+            <ul id="missionList" class="space-y-2 text-sm"></ul>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm">
+            <h3 id="menuCardTitle" class="font-bold text-sm text-rose-900 mb-2">📋 오늘의 메뉴판 &amp; 가격표</h3>
+            <div id="menuBoard" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-sm text-amber-900">💡 스페인어 힌트 표현 (비계)</h3>
+              <button type="button" onclick="toggleHints()" id="hintToggleBtn"
+                class="text-xs font-bold text-amber-700 underline">숨기기</button>
+            </div>
+            <div id="hintBox" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- 우측: 채팅 인터페이스 -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[640px]">
+          <div id="chatMessages" class="flex-1 p-4 overflow-y-auto chat-scroll space-y-3 bg-slate-50/50"></div>
+
+          <!-- 스페인어 특수문자 입력 바 -->
+          <div class="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-slate-500 mr-1">특수문자:</span>
+            <button type="button" onclick="insertChar('á')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">á</button>
+            <button type="button" onclick="insertChar('é')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">é</button>
+            <button type="button" onclick="insertChar('í')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">í</button>
+            <button type="button" onclick="insertChar('ó')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">ó</button>
+            <button type="button" onclick="insertChar('ú')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">ú</button>
+            <button type="button" onclick="insertChar('ñ')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">ñ</button>
+            <button type="button" onclick="insertChar('¿')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">¿</button>
+            <button type="button" onclick="insertChar('¡')" class="px-2 py-0.5 bg-white border rounded text-xs font-bold hover:bg-amber-100">¡</button>
+          </div>
+
+          <!-- 메시지 입력 폼 -->
+          <form onsubmit="sendUserMessage(event)" class="p-3 border-t border-slate-200 flex gap-2">
+            <button type="button" onclick="startSpeechRecognition()" id="micBtn" title="스페인어 음성 입력"
+              class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-sm transition">
+              🎤
+            </button>
+            <input id="userInput" type="text" autocomplete="off" required
+              placeholder="스페인어로 대화를 입력하세요 (예: ¡Hola! ¿Qué recomienda hoy?)"
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+            <button type="submit" id="sendBtn"
+              class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-sm hover:bg-amber-600 transition">
+              전송
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- [VIEW 3] 과정중심평가 리포트 & 성찰 카드 -->
+    <section id="view-eval" class="hidden space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+          <div>
+            <span class="text-xs font-bold text-rose-600 uppercase">Process-Based Assessment Report</span>
+            <h2 class="text-xl font-extrabold text-slate-900">과정중심평가 피드백 &amp; 자기 성찰 리포트</h2>
+            <p id="evalMeta" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <button onclick="switchView('home')" class="text-xs font-bold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200">
+            다른 상황 연습하기
+          </button>
+        </div>
+
+        <div id="rubricCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div class="space-y-3">
+          <h3 class="font-bold text-base text-slate-900">✍️ AI 문장 클리닉 (표현 점검 및 원어민 확장 제안)</h3>
+          <div id="clinicList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 대화문 완성 & 짝 연습 -->
+        <div class="bg-emerald-50/70 p-5 rounded-2xl border border-emerald-200 space-y-2.5">
+          <h3 class="font-bold text-base text-emerald-950">🤝 대화문 완성 &amp; 짝과 연습하기</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            AI의 교정을 반영해 오늘의 대화문이 완성되었어요. 짝과 A·B 역할을 나눠 소리 내어 읽고, 역할을 바꿔 다시 연습한 뒤 짝에게 피드백을 받아 보세요.
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="startPractice()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition">
+              🤝 짝 연습 시작하기
+            </button>
+            <span id="peerStatus" class="text-xs font-bold text-slate-500">아직 짝 연습 전이에요</span>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/70 p-5 rounded-2xl border border-amber-200 space-y-4">
+          <h3 class="font-bold text-base text-amber-950">🧠 학생 자기 성찰 &amp; 표현 내면화 (Effects of)</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              1) 피드백을 바탕으로 오늘 배운 핵심 스페인어 문장을 직접 다시 써보세요:
+            </label>
+            <input id="reflectionSentence" type="text"
+              placeholder="예: Me gustaría pedir una tortilla española y un agua, por favor."
+              class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              2) 오늘 AI 파트너·짝과 대화하며 새롭게 알게 된 점이나 아쉬웠던 점을 기록하세요:
+            </label>
+            <textarea id="reflectionNote" rows="2"
+              placeholder="예: 메뉴판을 보고 예산을 계산해 스페인어로 직접 주문해 보니 표현이 훨씬 잘 외워진다."
+              class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm"></textarea>
+          </div>
+
+          <!-- 제출자 정보 -->
+          <div class="bg-white/80 p-3.5 rounded-xl border border-amber-200 space-y-2">
+            <label class="block text-xs font-bold text-slate-700">3) 제출자 정보 (선생님 평가 시트로 전송됩니다)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="studentId" type="text" inputmode="numeric" maxlength="30" autocomplete="off"
+                placeholder="학번 (예: 20315)"
+                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-amber-500" />
+              <input id="studentName" type="text" maxlength="30" autocomplete="off"
+                placeholder="이름"
+                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-amber-500" />
+            </div>
+            <p class="text-[11px] text-slate-500">한 번 입력하면 이 브라우저에 기억됩니다. 같은 상황극을 다시 제출하면 이전 제출이 새 내용으로 바뀝니다. 짝 연습·짝 피드백 내용도 함께 제출돼요.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="submitBtn" onclick="submitToTeacher()"
+              class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 transition disabled:opacity-60 disabled:cursor-not-allowed">
+              📤 선생님께 제출하기
+            </button>
+            <button onclick="saveEvaluationRecord()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition">
+              💾 나의 학습 기록장에 저장하기
+            </button>
+          </div>
+          <p id="submitStatus" class="hidden text-xs font-bold"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- [VIEW 5] 대화문 완성 & 짝 연습 -->
+    <section id="view-practice" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold text-emerald-700 uppercase">Pair Practice</span>
+          <h2 id="practiceTitle" class="font-extrabold text-lg text-slate-900">🤝 대화문 완성 &amp; 짝 연습</h2>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            ① 짝과 A·B를 정해 대본을 소리 내어 읽어요 &nbsp;② 🎤로 말하면 대본과 얼마나 비슷한지 알려줘요 &nbsp;③ 🔄로 역할을 바꿔 다시 연습해요 &nbsp;④ 마지막에 짝이 오른쪽 피드백을 써줘요
+          </p>
+        </div>
+        <button onclick="backToEval()" class="text-xs font-bold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200">
+          ← 평가 화면으로
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 좌측: 대본 -->
+        <div class="lg:col-span-2 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="practiceRoles" class="flex gap-2 flex-wrap text-xs font-bold"></div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="swapRoles()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-600">🔄 역할 바꾸기</button>
+              <button onclick="copyScript()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">📋 대본 복사</button>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="hideAChk" onchange="toggleHideA()" class="accent-sky-600 w-4 h-4" />
+            A의 대사 가리고 외워서 말해보기 (한국어 뜻만 보여요 · 흐린 글자를 누르면 정답 확인)
+          </label>
+          <p id="practiceProgress" class="text-xs font-bold text-emerald-700"></p>
+          <div id="scriptList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 우측: 짝 피드백 -->
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm space-y-3 self-start">
+          <h3 class="font-bold text-sm text-amber-950">💌 짝 피드백 (짝이 작성해 주세요)</h3>
+          <input id="peerName" type="text" maxlength="30" autocomplete="off" placeholder="피드백 써주는 짝 이름"
+            class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-amber-500" />
+
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1">① 발음·억양</p>
+            <div id="peer-pron" class="flex gap-1.5"></div>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1">② 대화 이어가기 (자연스럽게 주고받았나요?)</p>
+            <div id="peer-flow" class="flex gap-1.5"></div>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1">③ 표현의 정확성 (대본대로 정확히 말했나요?)</p>
+            <div id="peer-accuracy" class="flex gap-1.5"></div>
+          </div>
+
+          <input id="peerPraise" type="text" maxlength="120" autocomplete="off" placeholder="👍 칭찬 한 줄 (예: 발음이 또렷했어요)"
+            class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-amber-500" />
+          <input id="peerImprove" type="text" maxlength="120" autocomplete="off" placeholder="💡 이렇게 하면 더 좋아요 (한 줄)"
+            class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-amber-500" />
+
+          <button onclick="savePeerFeedback()"
+            class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition">
+            짝 피드백 저장하고 평가 화면으로
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- [VIEW 4] 나의 학습 기록장 (Portfolio) -->
+    <section id="view-portfolio" class="hidden space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">📒 나의 스페인어 누적 학습 기록장</h2>
+            <p class="text-xs text-slate-500">브라우저에 자동 저장되며, 언제든 복습하고 과제로 제출할 수 있습니다.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportRecords()"
+              class="text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-500 text-white hover:bg-amber-600">
+              📥 학습 기록 텍스트 파일(.txt) 내보내기
+            </button>
+            <button onclick="clearRecords()"
+              class="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700">
+              기록 초기화
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-base text-slate-900 mb-3">⭐ 저장한 스페인어 표현 노트</h3>
+          <div id="savedPhrasesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-base text-slate-900 mb-3">🏅 완료한 상황극 미션 &amp; 자기 성찰 이력</h3>
+          <div id="savedHistoryList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- [MODAL] 나만의 시나리오 만들기 -->
+  <div id="customModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-lg">✨ 나만의 스페인어 상황극 만들기</h3>
+        <button onclick="closeCustomModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <form onsubmit="addCustomScenario(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">시나리오 제목 &amp; 장소</label>
+          <input id="custTitle" required placeholder="예: 멕시코시티 약국에서 증상 설명하기" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">AI 파트너 역할</label>
+          <input id="custRole" required placeholder="예: 친절한 약사 Sofía" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">AI의 첫 인사말 (스페인어)</label>
+          <input id="custGreeting" required placeholder="예: ¡Hola! Buenas tardes. ¿Qué le pasa?" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">미션 3가지 (쉼표로 구분)</label>
+          <input id="custMissions" required placeholder="인사하기, 아픈 곳 말하기, 복용법 묻기" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">힌트 스페인어 표현 (예: 스페인어 = 한국어 뜻)</label>
+          <input id="custHints" required placeholder="Me duele la cabeza. = 머리가 아파요." class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800">
+          시나리오 저장 및 추가하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzXY1TQV4_qimHqBTCb_egM9S6eovpuq94db7jxkwDe9j-UmfT-qciJ5QPyKJPZQwPV/exec";
+
+    // 평가를 받으려면 최소 이 정도는 대화하도록 안내 (미만이면 확인창을 띄움)
+    const MIN_TURNS_FOR_EVAL = 3;
+
+    const isLiveConnected = () =>
+      GAS_WEB_APP_URL.startsWith("https://script.google.com/");
+
+    const DEFAULT_SCENARIOS = [
+      {
+        id: 'tapas',
+        badge: '주제 · 음식 주문하기',
+        icon: '🥘',
+        title: '마드리드 타파스 바 (En el bar de tapas)',
+        role: '마드리드 타파스 바 점원 Carlos',
+        userRole: '주문하는 손님',
+        desc: '메뉴판을 보고 점원에게 추천 메뉴와 가격을 물은 뒤, 예산 20유로 이내로 음식과 음료를 주문해 보세요.',
+        menuTitle: '📋 오늘의 타파스 메뉴판 (예산: 20€ 이내)',
+        menuItems: [
+          { es: 'Tortilla española', ko: '스페인식 감자 오믈렛', price: '6€' },
+          { es: 'Paella de mariscos', ko: '해산물 파에야', price: '10€' },
+          { es: 'Patatas bravas', ko: '매콤한 감자 튀김', price: '5€' },
+          { es: 'Gazpacho', ko: '차가운 토마토 수프', price: '4€' },
+          { es: 'Zumo de naranja', ko: '오렌지 주스', price: '3€' },
+          { es: 'Agua mineral', ko: '생수', price: '2€' }
+        ],
+        missions: [
+          '스페인어로 반갑게 인사하기 (¡Hola! / Buenas tardes)',
+          '추천 메뉴 또는 가격 질문하기 (¿Qué recomienda? / ¿Cuánto cuesta?)',
+          '음식과 음료 주문 완료하기 (Quiero... / Me gustaría...)'
+        ],
+        hints: [
+          { es: '¡Hola! Buenas tardes.', ko: '안녕하세요! 좋은 오후예요.' },
+          { es: '¿Qué me recomienda hoy?', ko: '오늘 어떤 메뉴를 추천하시나요?' },
+          { es: 'Quiero una tortilla española y un agua.', ko: '스페인식 오믈렛 하나와 물 한 병 주세요.' },
+          { es: '¿Cuánto es en total?', ko: '전부 얼마인가요?' }
+        ],
+        greeting: {
+          es: '¡Hola! Bienvenido a nuestro bar en Madrid. ¿Qué desea tomar hoy?',
+          ko: '안녕하세요! 마드리드에 있는 저희 가게에 오신 것을 환영합니다. 오늘 무엇을 드시겠어요?'
+        },
+        reverse: {
+          aiRole: '타파스 바 손님 Ana',
+          userRole: '타파스 바 점원',
+          desc: '이번에는 내가 점원이에요! 메뉴판을 보고 AI 손님에게 추천 메뉴와 가격을 안내하고, 주문을 받아 총액을 알려주세요.',
+          missions: [
+            '손님에게 인사하고 주문 받기 (¡Hola! ¿Qué desea tomar?)',
+            '메뉴 추천하고 가격 안내하기 (Le recomiendo... Cuesta... euros)',
+            '주문을 확인하고 총액 말하기 (En total son... euros)'
+          ],
+          hints: [
+            { es: '¡Hola! ¿Qué desea tomar?', ko: '안녕하세요! 무엇을 드시겠어요?' },
+            { es: 'Le recomiendo la tortilla española.', ko: '스페인식 오믈렛을 추천해요.' },
+            { es: 'La paella cuesta diez euros.', ko: '파에야는 10유로예요.' },
+            { es: 'En total son once euros.', ko: '전부 11유로입니다.' }
+          ],
+          greeting: {
+            es: '¡Hola! Buenas tardes. ¿Qué me recomienda hoy?',
+            ko: '안녕하세요! 좋은 오후예요. 오늘 어떤 메뉴를 추천하시나요?'
+          }
+        }
+      },
+      {
+        id: 'directions',
+        badge: '주제 · 길 묻고 답하기',
+        icon: '🗺️',
+        title: '바르셀로나 거리에서 길 묻기 (Pedir direcciones)',
+        role: '바르셀로나 현지 대학생 Lucía',
+        userRole: '길을 묻는 여행자',
+        desc: '주변 명소와 지하철역의 위치 및 걸리는 시간을 정중하게 물어보세요.',
+        menuTitle: '📍 바르셀로나 주변 안내도',
+        menuItems: [
+          { es: 'Estación de metro', ko: '지하철역', price: '직진 후 우회전 (도보 5분)' },
+          { es: 'Sagrada Familia', ko: '사그라다 파밀리아 성당', price: '북쪽으로 도보 12분' },
+          { es: 'Plaza Cataluña', ko: '카탈루냐 광장', price: '지하철 2정거장' },
+          { es: 'Farmacia', ko: '약국', price: '모퉁이 왼쪽 (도보 2분)' }
+        ],
+        missions: [
+          '실례를 구하며 말 걸기 (Perdone / Disculpe)',
+          '목적지 위치 묻기 (¿Dónde está...? / ¿Cómo llego a...?)',
+          '감사 인사 전하기 (Muchas gracias)'
+        ],
+        hints: [
+          { es: 'Perdone, ¿dónde está la estación de metro?', ko: '실례합니다, 지하철역이 어디에 있나요?' },
+          { es: '¿Está lejos de aquí?', ko: '여기에서 먼가요?' },
+          { es: '¿Cómo puedo llegar a la Sagrada Familia?', ko: '사그라다 파밀리아에 어떻게 갈 수 있나요?' },
+          { es: 'Muchas gracias por su ayuda.', ko: '도와주셔서 대단히 감사합니다.' }
+        ],
+        greeting: {
+          es: '¡Hola! Parece que buscas algo. ¿Te puedo ayudar?',
+          ko: '안녕! 뭔가를 찾고 있는 것 같네. 내가 도와줄까?'
+        },
+        reverse: {
+          aiRole: '길을 찾는 여행자 Daniel',
+          userRole: '바르셀로나 현지 대학생',
+          desc: '이번에는 내가 바르셀로나 현지인이에요! 길을 묻는 AI 여행자에게 안내도를 보고 방향과 걸리는 시간을 알려주세요.',
+          missions: [
+            '도와주겠다고 말하기 (Claro, le ayudo.)',
+            '길 안내하기 (Siga todo recto / Gire a la derecha)',
+            '걸리는 시간 알려주고 인사하기 (Está a cinco minutos a pie.)'
+          ],
+          hints: [
+            { es: 'Claro, le ayudo.', ko: '물론이죠, 도와드릴게요.' },
+            { es: 'Siga todo recto y gire a la derecha.', ko: '쭉 직진하다가 오른쪽으로 도세요.' },
+            { es: 'Está a cinco minutos a pie.', ko: '걸어서 5분 거리예요.' },
+            { es: 'De nada. ¡Buen viaje!', ko: '천만에요. 즐거운 여행 되세요!' }
+          ],
+          greeting: {
+            es: 'Perdone, ¿dónde está la estación de metro?',
+            ko: '실례합니다, 지하철역이 어디에 있나요?'
+          }
+        }
+      },
+      {
+        id: 'shopping',
+        badge: '주제 · 물건 사기',
+        icon: '🛍️',
+        title: '세비야 기념품 가게 (De compras)',
+        role: '기념품 상점 주인 Mateo',
+        userRole: '구매하는 손님',
+        desc: '기념품 가격표를 보고 원하는 물건의 색상이나 사이즈를 확인한 뒤 구매를 결정해 보세요.',
+        menuTitle: '🏷️ 세비야 기념품 가격표',
+        menuItems: [
+          { es: 'Camiseta de España', ko: '스페인 티셔츠 (빨강/파랑/노랑)', price: '15€' },
+          { es: 'Abanico tradicional', ko: '스페인 전통 부채', price: '8€' },
+          { es: 'Taza de Sevilla', ko: '세비야 머그컵', price: '10€' },
+          { es: 'Imán de recuerdo', ko: '기념 마그넷', price: '3€' }
+        ],
+        missions: [
+          '원하는 물건 말하기 (Busco... / Quiero ver...)',
+          '가격과 다른 색상/사이즈 묻기 (¿Cuánto cuesta? / ¿Tiene otro color?)',
+          '구매 의사 표현하기 (Me lo llevo)'
+        ],
+        hints: [
+          { es: 'Hola, busco una camiseta de España.', ko: '안녕하세요, 스페인 티셔츠를 찾고 있어요.' },
+          { es: '¿Cuánto cuesta esta camiseta?', ko: '이 티셔츠는 얼마인가요?' },
+          { es: '¿Tiene en color rojo o en talla M?', ko: '빨간색이나 M 사이즈로 있나요?' },
+          { es: 'Me la llevo, por favor.', ko: '이걸로 할게요, 부탁합니다.' }
+        ],
+        greeting: {
+          es: '¡Buenos días! Bienvenido a mi tienda en Sevilla. ¿Qué está buscando?',
+          ko: '좋은 아침입니다! 세비야에 있는 제 가게에 오신 걸 환영해요. 무엇을 찾고 계신가요?'
+        },
+        reverse: {
+          aiRole: '관광객 손님 Laura',
+          userRole: '기념품 가게 주인',
+          desc: '이번에는 내가 가게 주인이에요! AI 손님이 찾는 물건의 가격, 색상, 사이즈를 가격표를 보고 안내하고 계산해 주세요.',
+          missions: [
+            '손님을 맞이하고 무엇을 찾는지 묻기 (¡Buenos días! ¿Qué busca?)',
+            '가격과 색상·사이즈 안내하기 (Cuesta... Tenemos en rojo...)',
+            '총액을 말하고 인사로 마무리하기 (En total son... ¡Gracias!)'
+          ],
+          hints: [
+            { es: '¡Buenos días! ¿Qué busca?', ko: '좋은 아침이에요! 무엇을 찾으세요?' },
+            { es: 'La camiseta cuesta quince euros.', ko: '티셔츠는 15유로예요.' },
+            { es: 'Tenemos en rojo, azul y amarillo.', ko: '빨강, 파랑, 노랑이 있어요.' },
+            { es: 'En total son quince euros. ¡Gracias!', ko: '전부 15유로입니다. 감사합니다!' }
+          ],
+          greeting: {
+            es: 'Hola, busco una camiseta de España. ¿Cuánto cuesta?',
+            ko: '안녕하세요, 스페인 티셔츠를 찾고 있어요. 얼마인가요?'
+          }
+        }
+      },
+      {
+        id: 'airport',
+        badge: '주제 · 여행과 공항',
+        icon: '✈️',
+        title: '마드리드 공항 안내데스크 (En el aeropuerto)',
+        role: '항공사 직원 Elena',
+        userRole: '공항 이용객',
+        desc: '항공편 정보를 보고 탑승구 위치와 출발 시간, 기내 수하물 규정을 문의해 보세요.',
+        menuTitle: '🛫 항공편 전광판 정보',
+        menuItems: [
+          { es: 'Vuelo KE914 (Seúl)', ko: '서울행 대한항공편', price: '탑승구 Gate B12' },
+          { es: 'Hora de salida', ko: '출발 예정 시각', price: '14:30 (정시 출발)' },
+          { es: 'Equipaje de mano', ko: '기내 휴대 수하물', price: '최대 10kg 무료' }
+        ],
+        missions: [
+          '항공편 정보 문의하기 (¿Cuál es la puerta de embarque?)',
+          '출발 시간/연착 여부 확인하기 (¿A qué hora sale el vuelo?)',
+          '정중하게 마무리 인사하기 (Gracias, adiós)'
+        ],
+        hints: [
+          { es: 'Buenos días, ¿cuál es la puerta de embarque para Seúl?', ko: '안녕하세요, 서울행 탑승구가 어디인가요?' },
+          { es: '¿A qué hora sale el avión?', ko: '비행기는 몇 시에 출발하나요?' },
+          { es: '¿Puedo llevar esta mochila en el avión?', ko: '이 배낭을 기내에 가지고 탈 수 있나요?' },
+          { es: 'Muchas gracias. ¡Hasta luego!', ko: '대단히 감사합니다. 안녕히 계세요!' }
+        ],
+        greeting: {
+          es: 'Buenos días. Bienvenido al aeropuerto de Madrid-Barajas. ¿En qué puedo ayudarle?',
+          ko: '안녕하세요. 마드리드 바라하스 공항에 오신 것을 환영합니다. 무엇을 도와드릴까요?'
+        },
+        reverse: {
+          aiRole: '승객 Marco',
+          userRole: '항공사 직원',
+          desc: '이번에는 내가 공항 직원이에요! 전광판 정보를 보고 AI 승객에게 탑승구, 출발 시간, 수하물 규정을 안내해 주세요.',
+          missions: [
+            '승객에게 인사하고 도와주기 (¿En qué puedo ayudarle?)',
+            '탑승구와 출발 시간 안내하기 (Puerta B12... a las 14:30)',
+            '수하물 규정 안내하고 마무리하기 (diez kilos... Buen viaje)'
+          ],
+          hints: [
+            { es: 'Buenos días. ¿En qué puedo ayudarle?', ko: '안녕하세요. 무엇을 도와드릴까요?' },
+            { es: 'Es la puerta de embarque B12.', ko: 'B12번 탑승구예요.' },
+            { es: 'El avión sale a las catorce treinta.', ko: '비행기는 14시 30분에 출발해요.' },
+            { es: 'Puede llevar diez kilos de equipaje de mano.', ko: '기내 수하물은 10kg까지 가능해요.' }
+          ],
+          greeting: {
+            es: 'Buenos días. ¿Cuál es la puerta de embarque para Seúl?',
+            ko: '안녕하세요. 서울행 탑승구가 어디인가요?'
+          }
+        }
+      }
+    ];
+
+    // ===== 사용자 맞춤 시나리오: 기본 시나리오와 분리해서 저장 (삭제 가능) =====
+    const CUSTOM_KEY = 'es_custom_scenarios_v3';
+    const CUSTOM_BADGE = '주제 · 맞춤 시나리오';
+
+    function loadCustomScenarios() {
+      try {
+        const saved = localStorage.getItem(CUSTOM_KEY);
+        if (saved !== null) return JSON.parse(saved) || [];
+
+        // 예전 버전(es_scenarios_v2)에서 만든 맞춤 시나리오만 가져오기 (기본 시나리오는 버림)
+        const old = JSON.parse(localStorage.getItem('es_scenarios_v2') || '[]');
+        const migrated = old
+          .filter(s => String(s.id).startsWith('custom-'))
+          .map(s => ({ ...s, badge: CUSTOM_BADGE }));
+        localStorage.setItem(CUSTOM_KEY, JSON.stringify(migrated));
+        return migrated;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCustomScenarios() {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(customScenarios));
+    }
+
+    let customScenarios = loadCustomScenarios();
+    let scenarios = [...DEFAULT_SCENARIOS, ...customScenarios];
+    let currentScenario = null;   // 현재 대화에 쓰는 '실제 적용 시나리오' (역할 바꾸기면 반대 역할 정보로 바뀐 것)
+    let chatHistory = [];
+    let currentEvalData = null;
+
+    // 짝 연습 상태
+    let practiceState = newPracticeState();
+    let peerDraft = { pron: '', flow: '', accuracy: '' };
+
+    function newPracticeState() {
+      return { started: false, swapped: false, hideA: false, done: new Set(), revealed: new Set() };
+    }
+
+    window.onload = () => {
+      renderScenarios();
+      updatePortfolioUI();
+      updateModeBadge();
+      loadStudentInfo();
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById('modeBadge');
+      if (isLiveConnected()) {
+        badge.textContent = '🔵 실시간 AI 파트너 연동됨 (Gemini)';
+        badge.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+      } else {
+        badge.textContent = '🟢 시뮬레이션 체험 모드';
+        badge.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      }
+    }
+
+    // ===== 서버(Apps Script) 호출 =====
+    async function callGasBackend(payload) {
+      const response = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      const raw = await response.text();
+      let result;
+      try {
+        result = JSON.parse(raw);
+      } catch (e) {
+        console.error('[GAS 원문 응답]', raw.slice(0, 500));
+        throw new Error('서버가 JSON이 아닌 응답을 보냈습니다. Apps Script 배포(새 버전 / 액세스 "모든 사용자")를 확인하세요.');
+      }
+
+      console.log('[GAS 응답]', payload.action, result); // F12 콘솔에서 확인용
+      if (result.error) throw new Error(result.error);
+      return result;
+    }
+
+    function switchView(viewName) {
+      ['home', 'chat', 'eval', 'practice', 'portfolio'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      document.getElementById('nav-home').className = viewName === 'home'
+        ? 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white transition'
+        : 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+
+      document.getElementById('nav-portfolio').className = viewName === 'portfolio'
+        ? 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white transition'
+        : 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+
+      if (viewName === 'portfolio') updatePortfolioUI();
+      window.scrollTo({ top: 0 });
+    }
+
+    function renderScenarios() {
+      const grid = document.getElementById('scenarioGrid');
+      const records = JSON.parse(localStorage.getItem('es_records') || '[]');
+      const clearedIds = new Set(records.map(r => r.scenarioId));
+
+      grid.innerHTML = scenarios.map(sc => {
+        const isCleared = clearedIds.has(sc.id);
+        const isCustom = String(sc.id).startsWith('custom-');
+        return `
+          <div class="bg-white p-5 rounded-2xl border ${isCleared ? 'border-emerald-300' : 'border-slate-200'} shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-2 gap-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${escapeHtml(sc.badge)}</span>
+                <div class="flex items-center gap-2">
+                  ${isCleared ? '<span class="text-xs font-extrabold text-emerald-600">🏅 미션 완료됨</span>' : ''}
+                  ${isCustom ? `<button type="button" onclick="deleteCustomScenario('${sc.id}')" title="이 시나리오 삭제"
+                    class="text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-700 transition">🗑 삭제</button>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 mb-2">
+                <span class="text-2xl">${sc.icon}</span>
+                <h4 class="font-extrabold text-base text-slate-900">${escapeHtml(sc.title)}</h4>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed mb-3">${escapeHtml(sc.desc)}</p>
+              <div class="bg-slate-50 p-2.5 rounded-xl text-xs text-slate-700">
+                <span class="font-bold text-slate-900">파트너:</span> ${escapeHtml(sc.role)}
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button onclick="startScenario('${sc.id}', false)"
+                class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-amber-600 transition">
+                상황극 시작하기 →
+              </button>
+              ${sc.reverse ? `<button onclick="startScenario('${sc.id}', true)"
+                class="w-full py-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs hover:bg-amber-50 hover:border-amber-400 transition">
+                🔄 역할 바꾸기로 시작 (내가 ${escapeHtml(sc.reverse.userRole)}!)
+              </button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteCustomScenario(id) {
+      const sc = customScenarios.find(s => s.id === id);
+      if (!sc) return;
+      if (!confirm(`'${sc.title}' 시나리오를 삭제할까요?\n(삭제하면 되돌릴 수 없습니다)`)) return;
+
+      customScenarios = customScenarios.filter(s => s.id !== id);
+      saveCustomScenarios();
+      scenarios = [...DEFAULT_SCENARIOS, ...customScenarios];
+      renderScenarios();
+      showToast('🗑 시나리오가 삭제되었습니다.');
+    }
+
+    // 선택한 시나리오(+역할 바꾸기 여부)를 '실제 적용 시나리오'로 변환
+    function resolveScenario(id, reversed) {
+      const sc = scenarios.find(s => s.id === id);
+      const base = { ...sc, userRole: sc.userRole || '학생', reversed: false, baseId: sc.id };
+      if (reversed && sc.reverse) {
+        const r = sc.reverse;
+        return {
+          ...base,
+          reversed: true,
+          role: r.aiRole,
+          userRole: r.userRole,
+          desc: r.desc,
+          missions: r.missions,
+          hints: r.hints,
+          greeting: r.greeting,
+          title: sc.title + ' [역할 바꾸기]',
+          badge: sc.badge + ' (역할 바꾸기)',
+          menuTitle: (sc.menuTitle || '📋 상황 정보표') + ' — 내가 안내할 정보'
+        };
+      }
+      return base;
+    }
+
+    function startScenario(id, reversed = false) {
+      currentScenario = resolveScenario(id, reversed);
+      chatHistory = [];
+
+      document.getElementById('chatTitle').textContent = `${currentScenario.icon} ${currentScenario.title}`;
+      document.getElementById('chatRoleDesc').textContent =
+        `나: ${currentScenario.userRole}  ·  AI 파트너: ${currentScenario.role}`;
+
+      document.getElementById('missionList').innerHTML = currentScenario.missions.map((m, idx) => `
+        <li class="flex items-start gap-2">
+          <input type="checkbox" id="mission-${idx}" class="mt-1 accent-emerald-600 w-4 h-4 cursor-pointer" />
+          <label for="mission-${idx}" class="text-xs text-slate-700 cursor-pointer leading-snug">${escapeHtml(m)}</label>
+        </li>
+      `).join('');
+
+      document.getElementById('menuCardTitle').textContent = currentScenario.menuTitle || '📋 상황 정보표';
+      const menuItems = currentScenario.menuItems || [];
+      document.getElementById('menuBoard').innerHTML = menuItems.map(item => `
+        <div class="flex items-center justify-between bg-rose-50/60 px-2.5 py-1.5 rounded-lg border border-rose-100">
+          <div>
+            <span class="font-bold text-slate-900">${escapeHtml(item.es)}</span>
+            <span class="text-[11px] text-slate-500 ml-1">(${escapeHtml(item.ko)})</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="font-extrabold text-rose-700">${escapeHtml(item.price)}</span>
+            <button type="button" data-es="${escapeHtml(item.es)}" onclick="speakSpanish(this.dataset.es)"
+              class="px-1.5 py-0.5 rounded bg-white border border-rose-200 text-[11px] hover:bg-rose-100">🔊</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('hintBox').innerHTML = currentScenario.hints.map(h => `
+        <div class="bg-white p-2.5 rounded-xl border border-amber-200/80 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">${escapeHtml(h.es)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(h.ko)}</p>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button type="button" data-es="${escapeHtml(h.es)}" onclick="speakSpanish(this.dataset.es)" title="발음 듣기"
+              class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 font-bold">🔊</button>
+            <button type="button" data-es="${escapeHtml(h.es)}" onclick="useHint(this.dataset.es)" title="입력창에 넣기"
+              class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold">입력</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('chatMessages').innerHTML = '';
+      appendMessage('ai', currentScenario.greeting.es, currentScenario.greeting.ko);
+      chatHistory.push({ role: 'assistant', content: currentScenario.greeting.es, ko: currentScenario.greeting.ko });
+
+      switchView('chat');
+    }
+
+    function appendMessage(sender, esText, koText = '') {
+      const box = document.getElementById('chatMessages');
+      const isUser = sender === 'user';
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      if (isUser) {
+        msgDiv.innerHTML = `
+          <div class="max-w-[80%] bg-amber-500 text-white px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-sm text-sm">
+            <p class="font-medium leading-relaxed">${escapeHtml(esText)}</p>
+          </div>
+        `;
+      } else {
+        const transId = 'trans-' + Date.now() + Math.random().toString(36).slice(2, 6);
+        msgDiv.innerHTML = `
+          <div class="max-w-[82%] bg-white border border-slate-200 text-slate-800 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm text-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-amber-700">${escapeHtml(currentScenario.role)}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-es="${escapeHtml(esText)}" onclick="speakSpanish(this.dataset.es)"
+                  class="text-xs px-2 py-0.5 rounded bg-slate-100 hover:bg-amber-100 text-slate-700 font-semibold">
+                  🔊 듣기
+                </button>
+                ${koText ? `<button type="button" onclick="document.getElementById('${transId}').classList.toggle('hidden')"
+                  class="text-xs px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">해석</button>` : ''}
+              </div>
+            </div>
+            <p class="font-semibold text-slate-900 leading-relaxed">${escapeHtml(esText)}</p>
+            ${koText ? `<p id="${transId}" class="text-xs text-slate-500 pt-1 border-t border-slate-100">${escapeHtml(koText)}</p>` : ''}
+          </div>
+        `;
+      }
+
+      box.appendChild(msgDiv);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // "입력 중..." 말풍선
+    function showTyping() {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.id = 'typingIndicator';
+      div.className = 'flex justify-start';
+      div.innerHTML = `
+        <div class="bg-white border border-slate-200 text-slate-400 px-4 py-2.5 rounded-2xl rounded-tl-sm shadow-sm text-sm animate-pulse">
+          ${escapeHtml(currentScenario.role)} 님이 입력 중...
+        </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById('typingIndicator');
+      if (el) el.remove();
+    }
+
+    async function sendUserMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      appendMessage('user', text);
+      chatHistory.push({ role: 'user', content: text });
+      autoCheckMissions(text);
+
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      sendBtn.textContent = '생각 중...';
+      showTyping();
+
+      try {
+        const aiReply = await callGasBackend({
+          action: 'chat',
+          role: currentScenario.role,
+          userRole: currentScenario.userRole,
+          reversed: !!currentScenario.reversed,
+          desc: currentScenario.desc,
+          missions: currentScenario.missions,
+          menuInfo: currentScenario.menuItems || [],
+          history: chatHistory
+        });
+
+        hideTyping();
+
+        // 서버가 AI 호출에 실패해서 백업 응답을 준 경우 -> 콘솔에 이유 표시
+        let ko = aiReply.ko || '';
+        const koForScript = ko;
+        if (aiReply._source === 'fallback') {
+          console.warn('⚠️ AI 호출 실패, 백업 응답 사용됨. 원인:', aiReply._debug);
+          ko += ' ⚠️(AI 연결 실패: 백업 응답)';
+        }
+
+        appendMessage('ai', aiReply.es, ko);
+        chatHistory.push({ role: 'assistant', content: aiReply.es, ko: koForScript });
+      } catch (err) {
+        hideTyping();
+        console.error(err);
+        appendMessage('ai', '¡Perdón! 서버 연결 중 오류가 발생했습니다.', err.message);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '전송';
+        input.focus();
+      }
+    }
+
+    // 미션 자동 체크 (키워드 기반 · 참고용). 역할 바꾸기 모드는 점원/안내원 표현 기준
+    function autoCheckMissions(text) {
+      const lower = text.toLowerCase();
+      const rules = currentScenario && currentScenario.reversed
+        ? [
+            /hola|buenos|buenas|bienvenid|desea|ayud|puedo|qué busca|que busca/,
+            /cuesta|euro|€|recomiendo|derecha|izquierda|recto|puerta|metro|minutos|sale|salida|color|talla|rojo|azul|amarillo|kilos/,
+            /total|gracias|adiós|adios|hasta|buen viaje|de nada/
+          ]
+        : [
+            /hola|buenos|buenas|perdone|disculpe/,
+            /\?|cuánto|dónde|qué|cómo|tiene|hora|puerta|recomienda/,
+            /quiero|gustaría|llevo|gracias|adiós|hasta|pido|dame/
+          ];
+      rules.forEach((re, idx) => {
+        if (re.test(lower)) {
+          const cb = document.getElementById('mission-' + idx);
+          if (cb) cb.checked = true;
+        }
+      });
+    }
+
+    async function finishConversation() {
+      const userMsgs = chatHistory.filter(m => m.role === 'user').map(m => m.content);
+      if (userMsgs.length === 0) {
+        alert('최소 1문장 이상 스페인어로 대화를 나눈 뒤 평가를 진행해 주세요!');
+        return;
+      }
+
+      // 대화가 너무 짧으면 평가 전에 한 번 확인
+      if (userMsgs.length < MIN_TURNS_FOR_EVAL) {
+        const ok = confirm(
+          `지금까지 말한 문장이 ${userMsgs.length}개뿐이에요.\n` +
+          `평가는 문장 하나하나뿐 아니라 대화 전체의 흐름도 함께 보기 때문에,\n` +
+          `${MIN_TURNS_FOR_EVAL}문장 이상 주고받아야 정확히 평가돼요.\n\n` +
+          `그래도 지금 종료하고 평가받을까요?\n(취소를 누르면 대화를 이어갈 수 있어요)`
+        );
+        if (!ok) return;
+      }
+
+      const missionBoxes = document.querySelectorAll('#missionList input[type=checkbox]');
+      const missionsDone = Array.from(missionBoxes).filter(cb => cb.checked).length;
+
+      const finishBtn = document.getElementById('finishBtn');
+      finishBtn.disabled = true;
+      finishBtn.textContent = 'AI가 과정중심 평가 분석 중...';
+
+      try {
+        const aiEval = await callGasBackend({
+          action: 'evaluate',
+          badge: currentScenario.badge,
+          scenarioTitle: currentScenario.title,
+          reversed: !!currentScenario.reversed,
+          userRole: currentScenario.userRole,
+          missions: currentScenario.missions,
+          missionsDone: missionsDone,
+          missionsTotal: missionBoxes.length,
+          userMessages: userMsgs,
+          history: chatHistory   // 대화 전체(학생 + AI 파트너)를 보내 흐름까지 평가
+        });
+
+        const isFallback = aiEval._source === 'fallback';
+        if (isFallback) {
+          console.warn('⚠️ 평가 AI 호출 실패, 백업 분석 사용됨. 원인:', aiEval._debug);
+        }
+
+        currentEvalData = {
+          scenarioId: currentScenario.baseId,
+          scenarioTitle: currentScenario.title,
+          badge: currentScenario.badge,
+          reversed: !!currentScenario.reversed,
+          date: new Date().toLocaleDateString('ko-KR'),
+          rubrics: aiEval.rubrics,
+          clinics: aiEval.clinics,
+          userMessages: userMsgs,
+          turns: userMsgs.length,
+          missionsDone: missionsDone,
+          missionsTotal: missionBoxes.length,
+          source: isFallback ? '백업 분석' : 'AI 분석',
+          peer: null
+        };
+        // AI 교정을 반영한 '완성 대화문' 만들기
+        currentEvalData.script = buildScript();
+
+        // 새 평가 화면: 이전 성찰·짝 연습·제출 상태 초기화 (학번·이름은 유지)
+        document.getElementById('reflectionSentence').value = '';
+        document.getElementById('reflectionNote').value = '';
+        practiceState = newPracticeState();
+        peerDraft = { pron: '', flow: '', accuracy: '' };
+        resetSubmitState();
+        updatePeerStatus();
+
+        renderEvalView();
+        switchView('eval');
+      } catch (err) {
+        alert('평가 리포트 생성 중 오류가 발생했습니다: ' + err.message);
+      } finally {
+        finishBtn.disabled = false;
+        finishBtn.textContent = '대화 종료 & 과정중심 평가받기 →';
+      }
+    }
+
+    // 등급 색상 (emerald=상, amber=중, rose=하)
+    function levelTone(color) {
+      if (color === 'emerald') return { card: 'border-emerald-200 bg-emerald-50/50', badge: 'bg-emerald-100 text-emerald-800' };
+      if (color === 'rose') return { card: 'border-rose-200 bg-rose-50/50', badge: 'bg-rose-100 text-rose-800' };
+      return { card: 'border-amber-200 bg-amber-50/50', badge: 'bg-amber-100 text-amber-800' };
+    }
+
+    // 문장 오류 유무에 따라 '완벽한 문장 + 확장 표현' vs '교정 제안'을 다르게 렌더링
+    function renderEvalView() {
+      document.getElementById('evalMeta').textContent =
+        `${currentEvalData.scenarioTitle} · 대화 ${currentEvalData.turns}문장 · 미션 ${currentEvalData.missionsDone}/${currentEvalData.missionsTotal} 달성`;
+
+      document.getElementById('rubricCards').innerHTML = currentEvalData.rubrics.map(r => {
+        const tone = levelTone(r.color);
+        return `
+          <div class="p-4 rounded-2xl border ${tone.card} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-800">${escapeHtml(r.title)}</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-full ${tone.badge} shrink-0">${escapeHtml(r.level)}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(r.comment)}</p>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('clinicList').innerHTML = currentEvalData.clinics.map(c => {
+        const original = String(c.original || '');
+        const improved = String(c.improved || '');
+        const tip = String(c.tip || '');
+        const isPerfect = c.hasError === false || original.trim() === improved.trim();
+        const hasDifferentUpgrade = improved && original.trim() !== improved.trim();
+
+        if (isPerfect) {
+          const saveTarget = hasDifferentUpgrade ? improved : original;
+          return `
+            <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">✅ 완벽한 문장</span>
+                  <span class="font-bold text-slate-900 text-sm">${escapeHtml(original)}</span>
+                </div>
+                ${hasDifferentUpgrade ? `<p class="font-semibold text-indigo-700 text-xs">💡 원어민 레벨업 표현: <span class="underline">${escapeHtml(improved)}</span></p>` : ''}
+                <p class="text-slate-600">${escapeHtml(tip)}</p>
+              </div>
+              <button type="button" data-es="${escapeHtml(saveTarget)}" data-tip="${escapeHtml(tip)}"
+                onclick="savePhraseToNotebook(this.dataset.es, this.dataset.tip)"
+                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 hover:bg-emerald-200 shrink-0">
+                ⭐ 표현 노트에 저장
+              </button>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">✍️ 교정 제안</span>
+                <span class="text-slate-500 line-through">${escapeHtml(original)}</span>
+              </div>
+              <p class="font-bold text-slate-900 text-sm">추천 교정문: ${escapeHtml(improved)}</p>
+              <p class="text-amber-800">${escapeHtml(tip)}</p>
+            </div>
+            <button type="button" data-es="${escapeHtml(improved)}" data-tip="${escapeHtml(tip)}"
+              onclick="savePhraseToNotebook(this.dataset.es, this.dataset.tip)"
+              class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 shrink-0">
+              ⭐ 표현 노트에 저장
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // 대화문 완성 & 짝 연습
+    // =====================================================================
+
+    // 대화 기록 + AI 교정(오류가 있던 문장만 교정본으로)으로 '완성 대화문' 만들기
+    function buildScript() {
+      const fixMap = new Map();
+      (currentEvalData.clinics || []).forEach(c => {
+        if (c.hasError === true && c.improved && String(c.improved).trim()) {
+          fixMap.set(String(c.original || '').trim(), String(c.improved).trim());
+        }
+      });
+
+      return chatHistory
+        .filter(m => m.content && String(m.content).trim())
+        .map(m => {
+          const isUser = m.role === 'user';
+          const original = String(m.content).trim();
+          const fixed = isUser ? fixMap.get(original) : null;
+          return {
+            who: isUser ? 'user' : 'ai',
+            es: fixed || original,
+            original: fixed ? original : '',
+            fixed: !!fixed,
+            ko: m.ko || ''
+          };
+        });
+    }
+
+    function startPractice() {
+      if (!currentEvalData || !currentEvalData.script || !currentEvalData.script.length) {
+        alert('연습할 대화문이 없어요. 먼저 대화를 해 주세요!');
+        return;
+      }
+      practiceState.started = true;
+      document.getElementById('hideAChk').checked = practiceState.hideA;
+
+      // 이전에 쓴 짝 피드백이 있으면 채워 넣기
+      const p = currentEvalData.peer;
+      document.getElementById('peerName').value = p ? p.name : '';
+      document.getElementById('peerPraise').value = p ? p.praise : '';
+      document.getElementById('peerImprove').value = p ? p.improve : '';
+      peerDraft = p ? { pron: p.pron, flow: p.flow, accuracy: p.accuracy } : { pron: '', flow: '', accuracy: '' };
+
+      renderPractice();
+      renderPeerRatings();
+      updatePeerStatus();
+      switchView('practice');
+    }
+
+    function backToEval() {
+      updatePeerStatus();
+      switchView('eval');
+    }
+
+    function renderPractice() {
+      const sc = currentScenario;
+      const script = currentEvalData.script;
+      const aIs = practiceState.swapped ? 'ai' : 'user';
+      const aName = aIs === 'user' ? sc.userRole : sc.role;
+      const bName = aIs === 'user' ? sc.role : sc.userRole;
+
+      document.getElementById('practiceTitle').textContent = `🤝 대화문 완성 & 짝 연습 · ${sc.title}`;
+      document.getElementById('practiceRoles').innerHTML = `
+        <span class="px-3 py-1.5 rounded-full bg-sky-100 text-sky-800">A 학생 = ${escapeHtml(aName)}</span>
+        <span class="px-3 py-1.5 rounded-full bg-violet-100 text-violet-800">B 학생 = ${escapeHtml(bName)}</span>`;
+
+      document.getElementById('scriptList').innerHTML = script.map((line, i) => {
+        const isA = line.who === aIs;
+        const roleName = line.who === 'user' ? sc.userRole : sc.role;
+        const hidden = practiceState.hideA && isA && !practiceState.revealed.has(i);
+        return `
+          <div class="p-3 rounded-xl border ${isA ? 'border-sky-200 bg-sky-50/60' : 'border-violet-200 bg-violet-50/60'}">
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-7 h-7 rounded-full ${isA ? 'bg-sky-500' : 'bg-violet-500'} text-white text-xs font-extrabold flex items-center justify-center">${isA ? 'A' : 'B'}</span>
+              <div class="flex-1 min-w-0 space-y-1">
+                <p class="text-[11px] font-bold ${isA ? 'text-sky-700' : 'text-violet-700'}">
+                  ${escapeHtml(roleName)}${line.fixed ? ' · ✍️ AI가 교정한 문장' : ''}
+                </p>
+                <p class="font-semibold text-slate-900 text-sm leading-relaxed ${hidden ? 'blur-sm select-none cursor-pointer' : ''}"
+                   ${hidden ? `onclick="revealLine(${i})" title="눌러서 정답 확인"` : ''}>${escapeHtml(line.es)}</p>
+                ${line.original ? `<p class="text-[11px] text-slate-400 line-through">${escapeHtml(line.original)}</p>` : ''}
+                ${line.ko ? `<p class="text-[11px] text-slate-500">${escapeHtml(line.ko)}</p>` : ''}
+                <p id="pr-result-${i}" class="text-[11px] font-bold"></p>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" onclick="speakLine(${i})" title="듣기"
+                  class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs hover:bg-amber-100">🔊</button>
+                <button type="button" onclick="recognizeLine(${i})" title="말해 보기"
+                  class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs hover:bg-amber-100">🎤</button>
+                <button type="button" id="pr-done-${i}" onclick="toggleLineDone(${i})" title="읽었어요"
+                  class="px-2 py-1 rounded-lg border text-xs font-bold ${practiceState.done.has(i) ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-200 text-slate-400'}">✓</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updatePracticeProgress();
+    }
+
+    function updatePracticeProgress() {
+      const total = currentEvalData.script.length;
+      document.getElementById('practiceProgress').textContent =
+        `📈 연습 진행: ${practiceState.done.size} / ${total}줄 완료 (✓ 를 누르거나 🎤로 대본과 비슷하게 말하면 체크돼요)`;
+    }
+
+    function speakLine(i) {
+      speakSpanish(currentEvalData.script[i].es);
+    }
+
+    function revealLine(i) {
+      practiceState.revealed.add(i);
+      renderPractice();
+    }
+
+    function toggleHideA() {
+      practiceState.hideA = document.getElementById('hideAChk').checked;
+      practiceState.revealed = new Set();
+      renderPractice();
+    }
+
+    function swapRoles() {
+      practiceState.swapped = !practiceState.swapped;
+      practiceState.revealed = new Set();
+      practiceState.done = new Set();   // 역할이 바뀌면 처음부터 다시 연습
+      renderPractice();
+      showToast('🔄 역할을 바꿨어요! 이번에는 반대 역할로 연습해 보세요.');
+    }
+
+    function setLineDoneUI(i) {
+      const btn = document.getElementById('pr-done-' + i);
+      if (!btn) return;
+      btn.className = 'px-2 py-1 rounded-lg border text-xs font-bold ' +
+        (practiceState.done.has(i) ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-200 text-slate-400');
+    }
+
+    function toggleLineDone(i) {
+      if (practiceState.done.has(i)) practiceState.done.delete(i); else practiceState.done.add(i);
+      setLineDoneUI(i);
+      updatePracticeProgress();
+    }
+
+    // 음성 인식 결과와 대본의 단어 일치율 (강세 부호·문장부호·대소문자는 무시)
+    function normWords(s) {
+      return String(s).toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[¿?¡!.,;:()"'€]/g, ' ')
+        .split(/\s+/).filter(Boolean);
+    }
+    function similarity(said, target) {
+      const t = normWords(target);
+      if (!t.length) return 0;
+      const sset = new Set(normWords(said));
+      return t.filter(w => sset.has(w)).length / t.length;
+    }
+
+    function recognizeLine(i) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert('크롬(Chrome)이나 엣지(Edge) 브라우저에서 음성 인식을 지원합니다.\n마이크를 쓸 수 없다면 ✓ 버튼으로 직접 체크해 주세요.');
+        return;
+      }
+      const target = currentEvalData.script[i].es;
+      const out = document.getElementById('pr-result-' + i);
+      const rec = new SR();
+      rec.lang = 'es-ES';
+      rec.interimResults = false;
+      out.className = 'text-[11px] font-bold text-slate-500';
+      out.textContent = '🎤 듣고 있어요... 대본을 소리 내어 읽어 보세요!';
+
+      rec.onresult = (e) => {
+        const said = e.results[0][0].transcript;
+        const score = similarity(said, target);
+        let msg, cls;
+        if (score >= 0.8) { msg = '👏 아주 좋아요!'; cls = 'text-emerald-700'; }
+        else if (score >= 0.5) { msg = '🙂 조금만 더! 한 번 더 천천히 읽어 볼까요?'; cls = 'text-amber-700'; }
+        else { msg = '🔁 다시 도전! 🔊로 먼저 듣고 따라 해 보세요.'; cls = 'text-rose-600'; }
+        out.className = 'text-[11px] font-bold ' + cls;
+        out.textContent = `${msg} (인식: "${said}" · 일치 ${Math.round(score * 100)}%)`;
+        if (score >= 0.6) {
+          practiceState.done.add(i);
+          setLineDoneUI(i);
+          updatePracticeProgress();
+        }
+      };
+      rec.onerror = () => {
+        out.className = 'text-[11px] font-bold text-rose-600';
+        out.textContent = '마이크를 사용할 수 없어요. 브라우저의 마이크 허용을 확인하거나 ✓ 로 직접 체크하세요.';
+      };
+      rec.start();
+    }
+
+    function copyScript() {
+      const sc = currentScenario;
+      const aIs = practiceState.swapped ? 'ai' : 'user';
+      const text = `[${sc.title}] 대화문 (A = ${aIs === 'user' ? sc.userRole : sc.role} / B = ${aIs === 'user' ? sc.role : sc.userRole})\n\n` +
+        currentEvalData.script.map(l => `${l.who === aIs ? 'A' : 'B'}: ${l.es}`).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('📋 대본이 복사되었습니다!'))
+          .catch(() => prompt('아래 내용을 복사(Ctrl+C)하세요.', text));
+      } else {
+        prompt('아래 내용을 복사(Ctrl+C)하세요.', text);
+      }
+    }
+
+    // ----- 짝 피드백 -----
+    const PEER_LEVELS = ['상', '중', '하'];
+
+    function renderPeerRatings() {
+      ['pron', 'flow', 'accuracy'].forEach(key => {
+        document.getElementById('peer-' + key).innerHTML = PEER_LEVELS.map(lv => {
+          const on = peerDraft[key] === lv;
+          return `<button type="button" onclick="setPeerRating('${key}','${lv}')"
+            class="flex-1 py-1.5 rounded-lg border text-xs font-extrabold transition ${on ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-amber-300 text-slate-600 hover:bg-amber-100'}">${lv}</button>`;
+        }).join('');
+      });
+    }
+
+    function setPeerRating(key, lv) {
+      peerDraft[key] = lv;
+      renderPeerRatings();
+    }
+
+    function savePeerFeedback() {
+      const name = document.getElementById('peerName').value.trim();
+      const praise = document.getElementById('peerPraise').value.trim();
+      const improve = document.getElementById('peerImprove').value.trim();
+
+      if (!name) { alert('피드백을 써주는 짝의 이름을 입력해 주세요!'); return; }
+      if (!peerDraft.pron || !peerDraft.flow || !peerDraft.accuracy) {
+        alert('① ② ③ 항목을 모두 상·중·하 중에서 골라 주세요!');
+        return;
+      }
+      if (!praise && !improve) {
+        if (!confirm('칭찬이나 개선 제안 한 줄이 비어 있어요.\n그래도 저장할까요?')) return;
+      }
+
+      currentEvalData.peer = { name, pron: peerDraft.pron, flow: peerDraft.flow, accuracy: peerDraft.accuracy, praise, improve };
+      updatePeerStatus();
+      showToast('💌 짝 피드백이 저장되었습니다!');
+      switchView('eval');
+    }
+
+    function updatePeerStatus() {
+      const el = document.getElementById('peerStatus');
+      if (!el || !currentEvalData) return;
+      if (!practiceState.started) { el.textContent = '아직 짝 연습 전이에요'; el.className = 'text-xs font-bold text-slate-500'; return; }
+      const total = currentEvalData.script.length;
+      const hasPeer = !!currentEvalData.peer;
+      el.textContent = `🤝 짝 연습 ${practiceState.done.size}/${total}줄 · ${hasPeer ? `짝 피드백 작성 완료 ✅ (${currentEvalData.peer.name})` : '짝 피드백 미작성'}`;
+      el.className = 'text-xs font-bold ' + (hasPeer ? 'text-emerald-700' : 'text-amber-700');
+    }
+
+    // =====================================================================
+
+    function savePhraseToNotebook(es, note) {
+      const phrases = JSON.parse(localStorage.getItem('es_phrases') || '[]');
+      if (!phrases.some(p => p.es === es)) {
+        phrases.unshift({ es, note, date: new Date().toLocaleDateString('ko-KR') });
+        localStorage.setItem('es_phrases', JSON.stringify(phrases));
+      }
+      showToast('⭐ 나의 스페인어 표현 노트에 저장되었습니다!');
+      updatePortfolioUI();
+    }
+
+    function saveEvaluationRecord() {
+      const rewritten = document.getElementById('reflectionSentence').value.trim();
+      const reflection = document.getElementById('reflectionNote').value.trim();
+
+      if (!rewritten && !reflection) {
+        alert('고쳐 쓴 스페인어 문장이나 자기 성찰 내용을 1줄 이상 작성해 주세요!');
+        return;
+      }
+
+      const { script, ...rest } = currentEvalData;   // 대본은 용량이 커서 기록장에는 저장하지 않음
+      const records = JSON.parse(localStorage.getItem('es_records') || '[]');
+      records.unshift({ ...rest, rewritten, reflection });
+      localStorage.setItem('es_records', JSON.stringify(records));
+
+      alert('💾 과정중심평가 및 성찰 기록이 학습 기록장에 저장되었습니다!');
+      renderScenarios();
+      updatePortfolioUI();
+      switchView('portfolio');
+    }
+
+    // ===== 선생님께 제출 (구글 시트로 전송) =====
+    function loadStudentInfo() {
+      try {
+        const info = JSON.parse(localStorage.getItem('es_student') || '{}');
+        document.getElementById('studentId').value = info.id || '';
+        document.getElementById('studentName').value = info.name || '';
+      } catch (e) {}
+    }
+
+    function resetSubmitState() {
+      const btn = document.getElementById('submitBtn');
+      const status = document.getElementById('submitStatus');
+      btn.disabled = false;
+      btn.textContent = '📤 선생님께 제출하기';
+      status.classList.add('hidden');
+      status.textContent = '';
+    }
+
+    async function submitToTeacher() {
+      if (!currentEvalData) return;
+
+      const studentId = document.getElementById('studentId').value.trim();
+      const studentName = document.getElementById('studentName').value.trim();
+      const rewritten = document.getElementById('reflectionSentence').value.trim();
+      const reflection = document.getElementById('reflectionNote').value.trim();
+
+      if (!studentId || !studentName) {
+        alert('제출하려면 학번과 이름을 입력해 주세요!');
+        (studentId ? document.getElementById('studentName') : document.getElementById('studentId')).focus();
+        return;
+      }
+      if (!rewritten || !reflection) {
+        if (!confirm('고쳐 쓴 문장 또는 성찰 내용이 비어 있어요.\n그래도 지금 제출할까요?')) return;
+      }
+      if (!practiceState.started || !currentEvalData.peer) {
+        if (!confirm('짝 연습 또는 짝 피드백이 아직 없어요.\n그래도 지금 제출할까요?')) return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      const status = document.getElementById('submitStatus');
+      btn.disabled = true;
+      btn.textContent = '제출 중...';
+      status.classList.add('hidden');
+
+      const peerPayload = {
+        ...(currentEvalData.peer || {}),
+        practiced: practiceState.done.size,
+        total: practiceState.started ? currentEvalData.script.length : 0
+      };
+
+      try {
+        const res = await callGasBackend({
+          action: 'submit',
+          studentId,
+          studentName,
+          badge: currentEvalData.badge,
+          scenarioTitle: currentEvalData.scenarioTitle,
+          mode: currentEvalData.reversed ? '역할 바꾸기' : '기본',
+          turns: currentEvalData.turns,
+          rubrics: currentEvalData.rubrics,
+          clinics: currentEvalData.clinics,
+          userMessages: currentEvalData.userMessages,
+          rewritten,
+          reflection,
+          source: currentEvalData.source,
+          peer: peerPayload
+        });
+
+        localStorage.setItem('es_student', JSON.stringify({ id: studentId, name: studentName }));
+
+        btn.textContent = '✅ 제출 완료';
+        status.className = 'text-xs font-bold text-emerald-700';
+        status.textContent = `✅ ${res.updated ? '이전 제출을 새 내용으로 수정했습니다' : '선생님께 제출되었습니다'} (${res.submittedAt}). 내용을 고쳤다면 다시 눌러 다시 제출할 수 있어요.`;
+        btn.disabled = false; // 수정 후 재제출 허용
+        showToast('📤 제출이 완료되었습니다!');
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        btn.textContent = '📤 선생님께 제출하기';
+        status.className = 'text-xs font-bold text-rose-600';
+        status.textContent = '❌ 제출 실패: ' + err.message + ' (잠시 후 다시 시도해 주세요)';
+      }
+    }
+
+    function updatePortfolioUI() {
+      const records = JSON.parse(localStorage.getItem('es_records') || '[]');
+      const phrases = JSON.parse(localStorage.getItem('es_phrases') || '[]');
+      document.getElementById('recordCount').textContent = records.length;
+
+      document.getElementById('savedPhrasesList').innerHTML = phrases.length
+        ? phrases.map(p => `
+            <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-sm text-slate-900">${escapeHtml(p.es)}</p>
+                <p class="text-xs text-slate-600">${escapeHtml(p.note)}</p>
+              </div>
+              <button type="button" data-es="${escapeHtml(p.es)}" onclick="speakSpanish(this.dataset.es)"
+                class="px-2.5 py-1.5 rounded-lg bg-white border text-xs font-bold hover:bg-amber-100">🔊</button>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-slate-400 col-span-2">아직 저장된 표현이 없습니다. 상황극 종료 후 추천 표현을 저장해 보세요.</p>';
+
+      document.getElementById('savedHistoryList').innerHTML = records.length
+        ? records.map(r => `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs">
+              <div class="flex justify-between font-bold text-slate-900 text-sm">
+                <span>🏅 ${escapeHtml(r.scenarioTitle)}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(r.date)}</span>
+              </div>
+              <p class="text-emerald-700 font-semibold">✍️ 고쳐 쓴 문장: ${escapeHtml(r.rewritten)}</p>
+              <p class="text-slate-600">💭 성찰 메모: ${escapeHtml(r.reflection)}</p>
+              ${r.peer ? `<p class="text-amber-700">💌 짝(${escapeHtml(r.peer.name)})의 피드백: ${escapeHtml(r.peer.praise || '')} ${escapeHtml(r.peer.improve ? '· ' + r.peer.improve : '')}</p>` : ''}
+            </div>
+          `).join('')
+        : '<p class="text-xs text-slate-400">아직 완료한 상황극 기록이 없습니다.</p>';
+    }
+
+    function exportRecords() {
+      const records = JSON.parse(localStorage.getItem('es_records') || '[]');
+      const phrases = JSON.parse(localStorage.getItem('es_phrases') || '[]');
+      if (!records.length && !phrases.length) {
+        alert('내보낼 학습 기록이 없습니다.');
+        return;
+      }
+
+      let content = '=== 나의 스페인어 I 상황극 AI 학습 기록장 ===\n\n[1. 저장한 핵심 표현]\n';
+      phrases.forEach((p, i) => { content += `${i + 1}. ${p.es} (${p.note})\n`; });
+      content += '\n[2. 상황극 수행 및 자기 성찰 기록]\n';
+      records.forEach((r, i) => {
+        content += `\n#${i + 1} [${r.date}] ${r.scenarioTitle}\n- 고쳐 쓴 문장: ${r.rewritten}\n- 성찰 내용: ${r.reflection}\n`;
+        if (r.peer) content += `- 짝(${r.peer.name}) 피드백: 발음 ${r.peer.pron} / 대화 ${r.peer.flow} / 정확성 ${r.peer.accuracy} · ${r.peer.praise || ''} · ${r.peer.improve || ''}\n`;
+      });
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '스페인어_AI상황극_학습기록장.txt';
+      a.click();
+    }
+
+    function clearRecords() {
+      if (confirm('저장된 모든 학습 기록과 표현 노트를 초기화할까요?')) {
+        localStorage.removeItem('es_records');
+        localStorage.removeItem('es_phrases');
+        renderScenarios();
+        updatePortfolioUI();
+      }
+    }
+
+    function speakSpanish(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'es-ES';
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('크롬(Chrome)이나 엣지(Edge) 브라우저에서 스페인어 음성 인식을 지원합니다.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      const micBtn = document.getElementById('micBtn');
+      micBtn.textContent = '🔴';
+
+      recognition.onresult = (event) => {
+        document.getElementById('userInput').value = event.results[0][0].transcript;
+      };
+      recognition.onend = () => { micBtn.textContent = '🎤'; };
+      recognition.start();
+    }
+
+    function insertChar(char) {
+      const input = document.getElementById('userInput');
+      input.value += char;
+      input.focus();
+    }
+
+    function useHint(esText) {
+      const input = document.getElementById('userInput');
+      input.value = esText;
+      input.focus();
+    }
+
+    function toggleHints() {
+      const box = document.getElementById('hintBox');
+      const btn = document.getElementById('hintToggleBtn');
+      box.classList.toggle('hidden');
+      btn.textContent = box.classList.contains('hidden') ? '펼치기' : '숨기기';
+    }
+
+    function openCustomModal() { document.getElementById('customModal').classList.remove('hidden'); }
+    function closeCustomModal() { document.getElementById('customModal').classList.add('hidden'); }
+
+    function addCustomScenario(e) {
+      e.preventDefault();
+      const title = document.getElementById('custTitle').value.trim();
+      const role = document.getElementById('custRole').value.trim();
+      const greetingEs = document.getElementById('custGreeting').value.trim();
+      const missions = document.getElementById('custMissions').value.split(',').map(s => s.trim()).filter(Boolean);
+      const hintParts = document.getElementById('custHints').value.split('=');
+
+      const newSc = {
+        id: 'custom-' + Date.now(),
+        badge: CUSTOM_BADGE,
+        icon: '✨',
+        title,
+        role,
+        userRole: '학생',
+        desc: `${role}와(과) 함께 목표 표현을 활용해 대화를 완수해 보세요.`,
+        menuTitle: '📋 맞춤 상황 정보',
+        menuItems: [{ es: hintParts[0]?.trim() || greetingEs, ko: hintParts[1]?.trim() || '핵심 표현', price: '필수 표현' }],
+        missions: missions.length ? missions : ['인사하기', '질문하기', '마무리 인사하기'],
+        hints: [{ es: hintParts[0]?.trim() || greetingEs, ko: hintParts[1]?.trim() || '핵심 표현 예시' }],
+        greeting: { es: greetingEs, ko: '직접 설정한 AI 파트너의 첫 인사말입니다.' }
+      };
+
+      customScenarios.push(newSc);
+      saveCustomScenarios();
+      scenarios = [...DEFAULT_SCENARIOS, ...customScenarios];
+      renderScenarios();
+      closeCustomModal();
+      e.target.reset();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
